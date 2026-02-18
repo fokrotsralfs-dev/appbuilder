@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polymarket Tracker</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<!-- ===================== HEADER ===================== -->
+<header class="header">
+  <div class="header-left">
+    <span class="logo">&#9650; Polymarket Tracker</span>
+    <span id="stats-badge" class="stats-badge"></span>
+  </div>
+  <div class="header-right">
+    <span id="last-refresh" class="last-refresh"></span>
+    <button id="btn-refresh-all" class="btn btn-ghost" title="Force refresh all traders">&#8635; Refresh</button>
+  </div>
+</header>
+
+<!-- ===================== LAYOUT ===================== -->
+<div class="layout">
+
+  <!-- ---------- SIDEBAR ---------- -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>Traders</h2>
+      <button id="btn-add-open" class="btn btn-primary btn-sm">+ Add</button>
+    </div>
+
+    <!-- Add-trader form (hidden by default) -->
+    <div id="add-form" class="add-form hidden">
+      <input id="add-address" type="text" placeholder="0x wallet address…" spellcheck="false" />
+      <div class="add-form-actions">
+        <button id="btn-add-submit" class="btn btn-primary btn-sm">Track</button>
+        <button id="btn-add-cancel" class="btn btn-ghost btn-sm">Cancel</button>
+      </div>
+      <p id="add-error" class="add-error hidden"></p>
+    </div>
+
+    <!-- Trader list -->
+    <ul id="trader-list" class="trader-list"></ul>
+  </aside>
+
+  <!-- ---------- MAIN ---------- -->
+  <main class="main">
+
+    <!-- Trader profile card (shown when a trader is selected) -->
+    <section id="profile-card" class="profile-card hidden">
+      <div class="profile-avatar-wrap">
+        <img id="profile-avatar" src="" alt="" class="profile-avatar" />
+        <div class="profile-avatar-placeholder hidden">&#128100;</div>
+      </div>
+      <div class="profile-info">
+        <h1 id="profile-name" class="profile-name"></h1>
+        <p  id="profile-username" class="profile-username"></p>
+        <p  id="profile-bio"      class="profile-bio"></p>
+        <div id="profile-links"   class="profile-links"></div>
+        <p  id="profile-address"  class="profile-address"></p>
+      </div>
+      <button id="btn-untrack" class="btn btn-danger btn-sm profile-untrack">Remove trader</button>
+    </section>
+
+    <!-- Feed header -->
+    <div class="feed-header">
+      <h2 id="feed-title">All Trades</h2>
+      <div class="feed-filters">
+        <select id="filter-side" class="select">
+          <option value="">All sides</option>
+          <option value="BUY">Buy</option>
+          <option value="SELL">Sell</option>
+        </select>
+        <button id="btn-show-all" class="btn btn-ghost btn-sm">Show all traders</button>
+      </div>
+    </div>
+
+    <!-- Trades table -->
+    <div class="table-wrap">
+      <table class="trades-table">
+        <thead>
+          <tr>
+            <th>Trader</th>
+            <th>Market</th>
+            <th>Outcome</th>
+            <th>Side</th>
+            <th>Shares</th>
+            <th>Price</th>
+            <th>Value (USDC)</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody id="trades-tbody"></tbody>
+      </table>
+      <div id="empty-state" class="empty-state hidden">
+        <p>No trades yet. Add a trader and wait for the fetcher to run.</p>
+      </div>
+      <div id="loading-state" class="loading-state">Loading…</div>
+    </div>
+
+    <!-- Pagination -->
+    <div id="pagination" class="pagination hidden">
+      <button id="btn-prev" class="btn btn-ghost btn-sm" disabled>&#8592; Prev</button>
+      <span id="page-label" class="page-label"></span>
+      <button id="btn-next" class="btn btn-ghost btn-sm">Next &#8594;</button>
+    </div>
+
+  </main>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
