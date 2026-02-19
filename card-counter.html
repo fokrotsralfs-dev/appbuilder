@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Card Counter — Hi-Lo</title>
+  <style>
+    :root {
+      --bg:       #090d17;
+      --surface:  #111827;
+      --surface2: #182030;
+      --border:   #1e2d45;
+      --text:     #f1f5f9;
+      --muted:    #56647a;
+      --green:    #22c55e;
+      --red:      #ef4444;
+      --teal:     #00d4aa;
+      --yellow:   #fbbf24;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100dvh;
+      padding: 16px;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ───────────────────────────────── */
+    header {
+      text-align: center;
+      padding: 20px 0 24px;
+    }
+    header h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--teal);
+    }
+    header p {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 2px;
+      margin-top: 5px;
+    }
+
+    /* ── Stats row ────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 8px;
+      text-align: center;
+    }
+    .stat-label {
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 6px;
+    }
+    .stat-value {
+      font-size: 34px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      transition: color 0.2s;
+    }
+    .stat-value.sm { font-size: 20px; margin-top: 3px; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .neu { color: var(--text); }
+
+    /* ── Bet signal ───────────────────────────── */
+    .bet-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .bet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+    .bet-header-label {
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+    #bet-units {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .bet-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .pip {
+      flex: 1;
+      height: 7px;
+      border-radius: 4px;
+      background: var(--surface2);
+      transition: background 0.25s;
+    }
+    .pip.on        { background: var(--teal); }
+    .pip.on.warn   { background: var(--yellow); }
+    .pip.on.danger { background: var(--red); }
+    #bet-advice {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* ── Deck + penetration ───────────────────── */
+    .row2 {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: stretch;
+    }
+    .deck-panel, .pen-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .panel-label {
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 8px;
+    }
+    .deck-btns { display: flex; gap: 5px; }
+    .deck-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .deck-btn.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #000;
+    }
+    .pen-panel { flex: 1; }
+    .pen-stats {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    #pen-text { font-size: 12px; color: var(--text); font-weight: 600; }
+    #cards-left { font-size: 11px; color: var(--muted); }
+    .pen-track {
+      background: var(--surface2);
+      border-radius: 4px;
+      height: 6px;
+      overflow: hidden;
+    }
+    #pen-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: var(--teal);
+      transition: width 0.3s ease;
+    }
+
+    /* ── Card buttons ─────────────────────────── */
+    .section-label {
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 10px;
+    }
+    .card-group { margin-bottom: 14px; }
+    .group-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 20px;
+    }
+    .badge.plus  { background: rgba(34,197,94,.18);  color: var(--green); }
+    .badge.minus { background: rgba(239,68,68,.18);  color: var(--red); }
+    .badge.zero  { background: rgba(86,100,122,.25); color: var(--muted); }
+    .group-desc { font-size: 11px; color: var(--muted); }
+
+    .cards-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .card-btn {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 0 8px;
+      width: 62px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card-btn:active { transform: scale(0.90); }
+
+    /* colour tints per group */
+    .card-btn.plus  { border-color: rgba(34,197,94,.3); }
+    .card-btn.minus { border-color: rgba(239,68,68,.3); }
+    .card-btn.zero  { border-color: rgba(86,100,122,.25); }
+    .card-btn.plus:hover  { background: rgba(34,197,94,.08);  border-color: var(--green); }
+    .card-btn.minus:hover { background: rgba(239,68,68,.08);  border-color: var(--red); }
+    .card-btn.zero:hover  { background: rgba(86,100,122,.12); border-color: var(--muted); }
+
+    .card-btn.depleted { opacity: 0.22; pointer-events: none; }
+
+    .card-face {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .card-btn.plus  .card-face { color: var(--green); }
+    .card-btn.minus .card-face { color: var(--red); }
+    .card-btn.zero  .card-face { color: var(--muted); }
+    .card-rem {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* pulse flash on tap */
+    @keyframes tap-flash {
+      0%   { background: rgba(0,212,170,.25); }
+      100% { background: var(--surface); }
+    }
+    .card-btn.flash { animation: tap-flash 0.35s ease-out; }
+
+    /* ── Action buttons ───────────────────────── */
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+      letter-spacing: 0.3px;
+    }
+    .btn-undo  { background: var(--surface); color: var(--yellow); border-color: rgba(251,191,36,.3); }
+    .btn-reset { background: var(--surface); color: var(--red);    border-color: rgba(239,68,68,.3); }
+    .btn-undo:hover  { background: rgba(251,191,36,.1); }
+    .btn-reset:hover { background: rgba(239,68,68,.1); }
+
+    /* ── History strip ────────────────────────── */
+    .history-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .history-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-height: 24px;
+      align-items: center;
+    }
+    .chip {
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .chip.plus  { background: rgba(34,197,94,.15);  color: var(--green); }
+    .chip.minus { background: rgba(239,68,68,.15);  color: var(--red); }
+    .chip.zero  { background: rgba(86,100,122,.2);  color: var(--muted); }
+    .history-empty { font-size: 12px; color: var(--muted); }
+
+    /* ── Remaining breakdown ──────────────────── */
+    .remaining-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .rem-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .rem-label {
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 5px;
+    }
+    .rem-value { font-size: 22px; font-weight: 800; }
+    .rem-sub   { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    /* ── Key hint ─────────────────────────────── */
+    .key-hint {
+      font-size: 10px;
+      color: var(--muted);
+      text-align: center;
+      padding-bottom: 36px;
+      line-height: 2;
+    }
+    kbd {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-family: monospace;
+      font-size: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Card Counter</h1>
+  <p>Hi-Lo System · Real-Time</p>
+</header>
+
+<!-- ── Stats ───────────────────────────────── -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Running Count</div>
+    <div class="stat-value neu" id="running-count">0</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">True Count</div>
+    <div class="stat-value neu" id="true-count">0.0</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Player Edge</div>
+    <div class="stat-value sm neg" id="edge">−0.5%</div>
+  </div>
+</div>
+
+<!-- ── Bet signal ──────────────────────────── -->
+<div class="bet-panel">
+  <div class="bet-header">
+    <span class="bet-header-label">Bet Signal</span>
+    <span id="bet-units">1 unit — MIN BET</span>
+  </div>
+  <div class="bet-bar">
+    <div class="pip" id="p1"></div>
+    <div class="pip" id="p2"></div>
+    <div class="pip" id="p3"></div>
+    <div class="pip" id="p4"></div>
+    <div class="pip" id="p5"></div>
+  </div>
+  <div id="bet-advice">Count is neutral. Bet the table minimum.</div>
+</div>
+
+<!-- ── Deck selector + penetration ────────── -->
+<div class="row2">
+  <div class="deck-panel">
+    <div class="panel-label">Decks in shoe</div>
+    <div class="deck-btns" id="deck-btns">
+      <button class="deck-btn" data-d="1">1</button>
+      <button class="deck-btn" data-d="2">2</button>
+      <button class="deck-btn" data-d="4">4</button>
+      <button class="deck-btn active" data-d="6">6</button>
+      <button class="deck-btn" data-d="8">8</button>
+    </div>
+  </div>
+  <div class="pen-panel">
+    <div class="panel-label">Shoe penetration</div>
+    <div class="pen-stats">
+      <span id="pen-text">0% dealt</span>
+      <span id="cards-left">312 cards left</span>
+    </div>
+    <div class="pen-track"><div id="pen-fill" style="width:0%"></div></div>
+  </div>
+</div>
+
+<!-- ── Card buttons ────────────────────────── -->
+<div class="section-label">Tap each card as it's dealt</div>
+
+<div class="card-group">
+  <div class="group-header">
+    <span class="badge plus">+1</span>
+    <span class="group-desc">Low — favor player when removed from shoe</span>
+  </div>
+  <div class="cards-row">
+    <button class="card-btn plus" data-card="2"  data-v="1"><span class="card-face">2</span><span class="card-rem" id="r-2"></span></button>
+    <button class="card-btn plus" data-card="3"  data-v="1"><span class="card-face">3</span><span class="card-rem" id="r-3"></span></button>
+    <button class="card-btn plus" data-card="4"  data-v="1"><span class="card-face">4</span><span class="card-rem" id="r-4"></span></button>
+    <button class="card-btn plus" data-card="5"  data-v="1"><span class="card-face">5</span><span class="card-rem" id="r-5"></span></button>
+    <button class="card-btn plus" data-card="6"  data-v="1"><span class="card-face">6</span><span class="card-rem" id="r-6"></span></button>
+  </div>
+</div>
+
+<div class="card-group">
+  <div class="group-header">
+    <span class="badge zero">0</span>
+    <span class="group-desc">Neutral — no count change</span>
+  </div>
+  <div class="cards-row">
+    <button class="card-btn zero" data-card="7"  data-v="0"><span class="card-face">7</span><span class="card-rem" id="r-7"></span></button>
+    <button class="card-btn zero" data-card="8"  data-v="0"><span class="card-face">8</span><span class="card-rem" id="r-8"></span></button>
+    <button class="card-btn zero" data-card="9"  data-v="0"><span class="card-face">9</span><span class="card-rem" id="r-9"></span></button>
+  </div>
+</div>
+
+<div class="card-group">
+  <div class="group-header">
+    <span class="badge minus">−1</span>
+    <span class="group-desc">High — player advantage when still in shoe</span>
+  </div>
+  <div class="cards-row">
+    <button class="card-btn minus" data-card="10" data-v="-1"><span class="card-face">10</span><span class="card-rem" id="r-10"></span></button>
+    <button class="card-btn minus" data-card="J"  data-v="-1"><span class="card-face">J</span><span class="card-rem" id="r-J"></span></button>
+    <button class="card-btn minus" data-card="Q"  data-v="-1"><span class="card-face">Q</span><span class="card-rem" id="r-Q"></span></button>
+    <button class="card-btn minus" data-card="K"  data-v="-1"><span class="card-face">K</span><span class="card-rem" id="r-K"></span></button>
+    <button class="card-btn minus" data-card="A"  data-v="-1"><span class="card-face">A</span><span class="card-rem" id="r-A"></span></button>
+  </div>
+</div>
+
+<!-- ── Actions ─────────────────────────────── -->
+<div class="actions">
+  <button class="btn btn-undo"  id="btn-undo">↩ Undo Last Card</button>
+  <button class="btn btn-reset" id="btn-reset">⟳ New Shoe</button>
+</div>
+
+<!-- ── History ─────────────────────────────── -->
+<div class="history-panel">
+  <div class="panel-label" style="margin-bottom:8px">Recent cards (newest first)</div>
+  <div class="history-chips" id="history-chips">
+    <span class="history-empty">No cards dealt yet</span>
+  </div>
+</div>
+
+<!-- ── Remaining breakdown ─────────────────── -->
+<div class="section-label">Cards still in shoe</div>
+<div class="remaining-grid">
+  <div class="rem-card">
+    <div class="rem-label">Aces</div>
+    <div class="rem-value" id="rem-aces">—</div>
+    <div class="rem-sub"   id="rem-aces-of"></div>
+  </div>
+  <div class="rem-card">
+    <div class="rem-label">Tens (10-K)</div>
+    <div class="rem-value" id="rem-tens">—</div>
+    <div class="rem-sub"   id="rem-tens-of"></div>
+  </div>
+  <div class="rem-card">
+    <div class="rem-label">Lows (2-6)</div>
+    <div class="rem-value" id="rem-low">—</div>
+    <div class="rem-sub"   id="rem-low-of"></div>
+  </div>
+</div>
+
+<!-- ── Keyboard hint ───────────────────────── -->
+<div class="key-hint">
+  Keyboard: <kbd>2</kbd>–<kbd>9</kbd>&nbsp; <kbd>0</kbd>=Ten &nbsp;<kbd>J</kbd> <kbd>Q</kbd> <kbd>K</kbd> <kbd>A</kbd>
+  &nbsp;·&nbsp; <kbd>Z</kbd> undo &nbsp;·&nbsp; <kbd>R</kbd> reset
+</div>
+
+<script>
+  // ── Constants ──────────────────────────────
+  const RANKS   = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+  const HI_LO   = { '2':1,'3':1,'4':1,'5':1,'6':1,'7':0,'8':0,'9':0,'10':-1,'J':-1,'Q':-1,'K':-1,'A':-1 };
+
+  // ── State ───────────────────────────────────
+  let numDecks = 6;
+  let rc       = 0;        // running count
+  let dealt    = {};       // { rank: countDealt }
+  let history  = [];       // [ { card, val } ]
+
+  function reset() {
+    rc      = 0;
+    history = [];
+    dealt   = Object.fromEntries(RANKS.map(r => [r, 0]));
+    render();
+  }
+
+  // ── Derived values ──────────────────────────
+  const perRank   = () => 4 * numDecks;
+  const totalCards = () => 52 * numDecks;
+  const dealtTotal = () => RANKS.reduce((s, r) => s + dealt[r], 0);
+  const remaining  = () => totalCards() - dealtTotal();
+  const remFor     = r  => perRank() - dealt[r];
+  const decksLeft  = () => Math.max(remaining() / 52, 0.5);
+  const tc         = () => rc / decksLeft();
+  const edge       = () => -0.5 + tc() * 0.5;  // ~0.5% per true count
+
+  function betInfo() {
+    const t = tc();
+    if (t <  1) return { units:  1, level: 1, label: '1 unit — MIN BET',    advice: 'Negative/neutral count. Bet the table minimum.' };
+    if (t <  2) return { units:  2, level: 2, label: '2 units',             advice: 'Slight player edge. Increase your bet a little.' };
+    if (t <  3) return { units:  4, level: 3, label: '4 units',             advice: 'Good advantage. Raise your bet.' };
+    if (t <  4) return { units:  8, level: 4, label: '8 units',             advice: 'Strong advantage. Bet big.' };
+                return { units: 16, level: 5, label: '16 units — MAX BET',  advice: 'Maximum advantage. Bet as much as you\'re comfortable with.' };
+  }
+
+  // ── Deal / undo ─────────────────────────────
+  function dealCard(rank) {
+    if (remFor(rank) <= 0) return;
+    const val = HI_LO[rank];
+    dealt[rank]++;
+    rc += val;
+    history.push({ card: rank, val });
+    flashBtn(rank);
+    render();
+  }
+
+  function undoLast() {
+    if (!history.length) return;
+    const last = history.pop();
+    dealt[last.card]--;
+    rc -= last.val;
+    render();
+  }
+
+  function flashBtn(rank) {
+    const btn = document.querySelector(`[data-card="${rank}"]`);
+    if (!btn) return;
+    btn.classList.remove('flash');
+    void btn.offsetWidth;
+    btn.classList.add('flash');
+    setTimeout(() => btn.classList.remove('flash'), 350);
+  }
+
+  // ── Render ───────────────────────────────────
+  function render() {
+    const t   = tc();
+    const e   = edge();
+    const dt  = dealtTotal();
+    const rem = remaining();
+    const tot = totalCards();
+    const pct = tot > 0 ? (dt / tot) * 100 : 0;
+    const bet = betInfo();
+
+    // Running count
+    const rcEl = document.getElementById('running-count');
+    rcEl.textContent = rc > 0 ? `+${rc}` : String(rc);
+    rcEl.className   = `stat-value ${rc > 0 ? 'pos' : rc < 0 ? 'neg' : 'neu'}`;
+
+    // True count
+    const tcVal = Math.round(t * 10) / 10;
+    const tcEl  = document.getElementById('true-count');
+    tcEl.textContent = tcVal > 0 ? `+${tcVal.toFixed(1)}` : tcVal.toFixed(1);
+    tcEl.className   = `stat-value ${t > 0 ? 'pos' : t < 0 ? 'neg' : 'neu'}`;
+
+    // Edge
+    const eEl = document.getElementById('edge');
+    eEl.textContent = (e >= 0 ? '+' : '') + e.toFixed(1) + '%';
+    eEl.className   = `stat-value sm ${e > 0 ? 'pos' : e < 0 ? 'neg' : 'neu'}`;
+
+    // Bet signal
+    document.getElementById('bet-units').textContent  = bet.label;
+    document.getElementById('bet-advice').textContent = bet.advice;
+    for (let i = 1; i <= 5; i++) {
+      const pip = document.getElementById(`p${i}`);
+      pip.className = 'pip';
+      if (i <= bet.level) {
+        pip.classList.add('on');
+        if (bet.level === 4) pip.classList.add('warn');
+        if (bet.level === 5) pip.classList.add('danger');
+      }
+    }
+
+    // Penetration
+    document.getElementById('pen-text').textContent   = `${pct.toFixed(0)}% dealt`;
+    document.getElementById('cards-left').textContent = `${rem} cards left`;
+    document.getElementById('pen-fill').style.width   = `${pct}%`;
+
+    // Per-card remaining counts + depletion
+    RANKS.forEach(r => {
+      const remR = remFor(r);
+      const el   = document.getElementById(`r-${r}`);
+      if (el) el.textContent = remR;
+      const btn = document.querySelector(`[data-card="${r}"]`);
+      if (btn) btn.classList.toggle('depleted', remR <= 0);
+    });
+
+    // Summary boxes
+    const acesTot = perRank();
+    const tensTot = perRank() * 4;
+    const lowTot  = perRank() * 5;
+    const acesRem = remFor('A');
+    const tensRem = ['10','J','Q','K'].reduce((s,r) => s + remFor(r), 0);
+    const lowRem  = ['2','3','4','5','6'].reduce((s,r) => s + remFor(r), 0);
+
+    document.getElementById('rem-aces').textContent    = acesRem;
+    document.getElementById('rem-aces-of').textContent = `of ${acesTot}`;
+    document.getElementById('rem-tens').textContent    = tensRem;
+    document.getElementById('rem-tens-of').textContent = `of ${tensTot}`;
+    document.getElementById('rem-low').textContent     = lowRem;
+    document.getElementById('rem-low-of').textContent  = `of ${lowTot}`;
+
+    // History chips (newest first, max 40)
+    const chips = document.getElementById('history-chips');
+    if (!history.length) {
+      chips.innerHTML = '<span class="history-empty">No cards dealt yet</span>';
+    } else {
+      const recent = history.slice(-40).reverse();
+      chips.innerHTML = recent.map(h => {
+        const cls = h.val > 0 ? 'plus' : h.val < 0 ? 'minus' : 'zero';
+        return `<span class="chip ${cls}">${h.card}</span>`;
+      }).join('');
+    }
+  }
+
+  // ── Event wiring ─────────────────────────────
+  document.querySelectorAll('.card-btn').forEach(btn =>
+    btn.addEventListener('click', () => dealCard(btn.dataset.card))
+  );
+
+  document.getElementById('btn-undo').addEventListener('click', undoLast);
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    if (dealtTotal() === 0 || confirm('Start a new shoe? The running count will reset.')) reset();
+  });
+
+  document.querySelectorAll('[data-d]').forEach(btn =>
+    btn.addEventListener('click', () => {
+      numDecks = parseInt(btn.dataset.d);
+      document.querySelectorAll('[data-d]').forEach(b =>
+        b.classList.toggle('active', b === btn)
+      );
+      reset();
+    })
+  );
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    const k = e.key.toLowerCase();
+    const map = { '2':'2','3':'3','4':'4','5':'5','6':'6','7':'7','8':'8','9':'9','0':'10','j':'J','q':'Q','k':'K','a':'A' };
+    if (k in map)    { e.preventDefault(); dealCard(map[k]); }
+    if (k === 'z')   { e.preventDefault(); undoLast(); }
+    if (k === 'r')   { e.preventDefault(); if (dealtTotal() === 0 || confirm('New shoe?')) reset(); }
+  });
+
+  // ── Boot ─────────────────────────────────────
+  reset();
+</script>
+</body>
+</html>
